@@ -82,3 +82,7 @@
 - [x] Verify RNG mechanism for random river pattern selection (already implemented)
 - [x] Update art style to abstract psychedelic with pastel colors
 - [x] Add psychedelic background elements to complement river
+
+## Grid Layout Fix
+- [x] Remove sequential spiral pattern calculation
+- [x] Use actual database position coordinates (positionX, positionY) for tile placement

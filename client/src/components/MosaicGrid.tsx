@@ -7,85 +7,32 @@ interface MosaicGridProps {
   pieces: MosaicPiece[];
 }
 
-interface GridPosition {
-  x: number;
-  y: number;
-}
-
-/**
- * Calculate grid positions for pieces in a spiral pattern starting from center
- * This creates a Carcassonne-like tile placement where pieces grow outward
- */
-function calculateGridPositions(pieceCount: number): GridPosition[] {
-  if (pieceCount === 0) return [];
-  
-  const positions: GridPosition[] = [];
-  positions.push({ x: 0, y: 0 }); // First piece at center
-  
-  if (pieceCount === 1) return positions;
-  
-  // Spiral outward: right, up, left, left, down, down, right, right, right, up, up, up...
-  let x = 0;
-  let y = 0;
-  let dx = 1; // Start moving right
-  let dy = 0;
-  let segmentLength = 1;
-  let segmentPassed = 0;
-  let directionChanges = 0;
-  
-  for (let i = 1; i < pieceCount; i++) {
-    x += dx;
-    y += dy;
-    positions.push({ x, y });
-    
-    segmentPassed++;
-    
-    if (segmentPassed === segmentLength) {
-      segmentPassed = 0;
-      directionChanges++;
-      
-      // Change direction: right -> up -> left -> down -> right...
-      const temp = dx;
-      dx = -dy;
-      dy = temp;
-      
-      // Increase segment length after every 2 direction changes
-      if (directionChanges % 2 === 0) {
-        segmentLength++;
-      }
-    }
-  }
-  
-  return positions;
-}
-
 export function MosaicGrid({ pieces }: MosaicGridProps) {
   const [selectedPiece, setSelectedPiece] = useState<MosaicPiece | null>(null);
   
-  // Calculate grid layout
+  // Calculate grid bounds from actual database positions
   const gridLayout = useMemo(() => {
-    const positions = calculateGridPositions(pieces.length);
+    if (pieces.length === 0) {
+      return { minX: 0, minY: 0, gridWidth: 0, gridHeight: 0 };
+    }
     
-    // Find bounds
-    let minX = 0, maxX = 0, minY = 0, maxY = 0;
-    positions.forEach(pos => {
-      minX = Math.min(minX, pos.x);
-      maxX = Math.max(maxX, pos.x);
-      minY = Math.min(minY, pos.y);
-      maxY = Math.max(maxY, pos.y);
+    let minX = pieces[0].positionX;
+    let maxX = pieces[0].positionX;
+    let minY = pieces[0].positionY;
+    let maxY = pieces[0].positionY;
+    
+    pieces.forEach(piece => {
+      minX = Math.min(minX, piece.positionX);
+      maxX = Math.max(maxX, piece.positionX);
+      minY = Math.min(minY, piece.positionY);
+      maxY = Math.max(maxY, piece.positionY);
     });
     
     const gridWidth = maxX - minX + 1;
     const gridHeight = maxY - minY + 1;
     
-    return {
-      positions,
-      minX,
-      minY,
-      gridWidth,
-      gridHeight
-    };
-  }, [pieces.length]);
+    return { minX, minY, maxX, maxY, gridWidth, gridHeight };
+  }, [pieces]);
 
   if (pieces.length === 0) {
     return (
@@ -115,13 +62,10 @@ export function MosaicGrid({ pieces }: MosaicGridProps) {
             height: `${gridLayout.gridHeight * tileSize}px`,
           }}
         >
-          {pieces.map((piece, index) => {
-            const pos = gridLayout.positions[index];
-            if (!pos) return null;
-            
-            // Convert grid coordinates to pixel positions
-            const pixelX = (pos.x - gridLayout.minX) * tileSize;
-            const pixelY = (pos.y - gridLayout.minY) * tileSize;
+          {pieces.map((piece) => {
+            // Convert database grid coordinates to pixel positions
+            const pixelX = (piece.positionX - gridLayout.minX) * tileSize;
+            const pixelY = (piece.positionY - gridLayout.minY) * tileSize;
             
             return (
               <motion.div
@@ -145,7 +89,10 @@ export function MosaicGrid({ pieces }: MosaicGridProps) {
                   style={{ display: 'block' }} // Remove inline-block spacing
                 />
                 <div className="absolute inset-0 bg-black/70 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center p-3">
-                  <p className="text-white text-xs text-center line-clamp-4">{piece.prompt}</p>
+                  <div className="text-white text-xs text-center space-y-1">
+                    <p className="line-clamp-3 font-medium">{piece.prompt}</p>
+                    <p className="text-[10px] opacity-75">Position: ({piece.positionX}, {piece.positionY})</p>
+                  </div>
                 </div>
               </motion.div>
             );
@@ -175,8 +122,16 @@ export function MosaicGrid({ pieces }: MosaicGridProps) {
                 <span className="text-muted-foreground">{selectedPiece.creatorName}</span>
               </div>
               <div>
+                <span className="font-medium text-foreground">Position:</span>{" "}
+                <span className="text-muted-foreground">({selectedPiece.positionX}, {selectedPiece.positionY})</span>
+              </div>
+              <div>
                 <span className="font-medium text-foreground">Style:</span>{" "}
                 <span className="text-muted-foreground">{selectedPiece.artStyle}</span>
+              </div>
+              <div>
+                <span className="font-medium text-foreground">River Pattern:</span>{" "}
+                <span className="text-muted-foreground">{selectedPiece.riverPatternId}</span>
               </div>
               <div className="col-span-2">
                 <span className="font-medium text-foreground">Created:</span>{" "}
