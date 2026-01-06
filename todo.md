@@ -34,7 +34,10 @@
 - [x] Test real-time updates and concurrent user contributions
 
 ## Deployment & Documentation
-- [ ] Create final checkpoint with all features complete
+- [x] Create final checkpoint with all features complete
 - [x] Document API keys setup process
 - [x] Create user guide for mosaic creation workflow
 - [x] Test public access via shareable link
+
+## Bug Fixes
+- [x] Fix fal.ai API 405 error by correcting endpoint and request format
