@@ -42,7 +42,7 @@ export async function generateImageWithFalAI(options: GenerateImageOptions): Pro
   }
 
   // Apply style constraints to the prompt for visual cohesion
-  const styleConstraints = "detailed watercolor painting style, soft pastel colors only (light pink, lavender, mint green, peach, baby blue), gentle brushstrokes, dreamy aesthetic";
+  const styleConstraints = "detailed watercolor painting style, soft pastel colors only (light pink, lavender, mint green, peach, baby blue), gentle brushstrokes, dreamy aesthetic, with a decorative border frame around the edges";
   const enhancedPrompt = `${options.prompt}, ${styleConstraints}`;
 
   try {

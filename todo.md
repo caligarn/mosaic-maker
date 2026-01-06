@@ -53,3 +53,6 @@
 - [x] Remove all gaps/margins between grid images
 - [x] Update placement logic to grow from center
 - [x] Clear existing database images to restart with new style
+
+## Image Generation Refinement
+- [x] Add border constraint to image generation prompt
