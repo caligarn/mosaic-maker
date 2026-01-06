@@ -49,7 +49,25 @@ export function MosaicGrid({ pieces }: MosaicGridProps) {
     );
   }
 
-  const tileSize = 200; // Size in pixels for each tile
+  // Calculate dynamic tile size based on grid dimensions and viewport
+  const tileSize = useMemo(() => {
+    const viewportWidth = typeof window !== 'undefined' ? window.innerWidth : 1200;
+    const viewportHeight = typeof window !== 'undefined' ? window.innerHeight : 800;
+    
+    // Reserve space for padding and UI elements
+    const availableWidth = viewportWidth * 0.7; // 70% of viewport for mosaic viewer
+    const availableHeight = viewportHeight * 0.8; // 80% of viewport height
+    
+    // Calculate tile size to fit the grid
+    const tileSizeByWidth = availableWidth / gridLayout.gridWidth;
+    const tileSizeByHeight = availableHeight / gridLayout.gridHeight;
+    
+    // Use the smaller dimension to ensure entire grid fits
+    const calculatedSize = Math.min(tileSizeByWidth, tileSizeByHeight);
+    
+    // Clamp between min (40px) and max (250px) for readability
+    return Math.max(40, Math.min(250, calculatedSize));
+  }, [gridLayout.gridWidth, gridLayout.gridHeight]);
 
   return (
     <div className="w-full h-full overflow-auto p-8">
@@ -88,12 +106,15 @@ export function MosaicGrid({ pieces }: MosaicGridProps) {
                   className="w-full h-full object-cover"
                   style={{ display: 'block' }} // Remove inline-block spacing
                 />
-                <div className="absolute inset-0 bg-black/70 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center p-3">
-                  <div className="text-white text-xs text-center space-y-1">
-                    <p className="line-clamp-3 font-medium">{piece.prompt}</p>
-                    <p className="text-[10px] opacity-75">Position: ({piece.positionX}, {piece.positionY})</p>
+                {/* Only show hover info if tiles are large enough */}
+                {tileSize > 80 && (
+                  <div className="absolute inset-0 bg-black/70 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center p-3">
+                    <div className="text-white text-xs text-center space-y-1">
+                      <p className="line-clamp-3 font-medium">{piece.prompt}</p>
+                      <p className="text-[10px] opacity-75">Position: ({piece.positionX}, {piece.positionY})</p>
+                    </div>
                   </div>
-                </div>
+                )}
               </motion.div>
             );
           })}

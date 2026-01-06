@@ -86,3 +86,8 @@
 ## Grid Layout Fix
 - [x] Remove sequential spiral pattern calculation
 - [x] Use actual database position coordinates (positionX, positionY) for tile placement
+
+## Dynamic Tile Scaling
+- [x] Implement responsive tile size calculation based on grid dimensions
+- [x] Scale tiles down as mosaic grows to keep entire grid visible
+- [x] Set minimum and maximum tile sizes for readability (40px min, 250px max)
