@@ -98,3 +98,6 @@
 - [x] Add mouse wheel zoom support (Ctrl/Cmd + Scroll)
 - [x] Apply zoom to tile size calculation
 - [x] Add zoom level indicator (percentage display)
+
+## Layout Improvements
+- [x] Center mosaic grid vertically in viewport

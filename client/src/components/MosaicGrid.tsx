@@ -131,8 +131,8 @@ export function MosaicGrid({ pieces }: MosaicGridProps) {
         </div>
       </div>
 
-      <div className="w-full h-full overflow-auto p-8">
-      <div className="flex items-center justify-center min-h-full">
+      <div className="w-full h-full overflow-auto">
+        <div className="flex items-center justify-center min-h-full p-8">
         {/* Grid container with exact dimensions, no gaps */}
         <div 
           className="relative"
