@@ -47,3 +47,9 @@
 - [x] Update style constraints to watercolor with pastel colors only
 - [x] Improve grid layout to display images in proper grid format
 - [x] Update UI descriptions to reflect watercolor pastel style
+
+## Grid Layout Improvements
+- [x] Implement center-outward grid expansion (first image in center)
+- [x] Remove all gaps/margins between grid images
+- [x] Update placement logic to grow from center
+- [x] Clear existing database images to restart with new style
