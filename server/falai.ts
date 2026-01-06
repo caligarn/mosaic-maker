@@ -42,14 +42,14 @@ export async function generateImageWithFalAI(options: GenerateImageOptions): Pro
   }
 
   // Apply style constraints to the prompt for visual cohesion
-  const styleConstraints = "vibrant colors, geometric patterns, mandala-inspired, cohesive art style";
+  const styleConstraints = "detailed watercolor painting style, soft pastel colors only (light pink, lavender, mint green, peach, baby blue), gentle brushstrokes, dreamy aesthetic";
   const enhancedPrompt = `${options.prompt}, ${styleConstraints}`;
 
   try {
     const result = await fal.subscribe("fal-ai/flux/schnell", {
       input: {
         prompt: enhancedPrompt,
-        image_size: options.imageSize || "square_hd",
+        image_size: options.imageSize || "square",
         num_inference_steps: options.numInferenceSteps || 4,
         num_images: options.numImages || 1,
         enable_safety_checker: options.enableSafetyChecker !== false,

@@ -48,7 +48,7 @@ export const appRouter = router({
           // Step 1: Generate image with fal.ai
           const generationResult = await generateImageWithFalAI({
             prompt: input.prompt,
-            imageSize: "square_hd",
+            imageSize: "square",
             numInferenceSteps: 4,
           });
 
@@ -85,8 +85,8 @@ export const appRouter = router({
             positionX: placement.x,
             positionY: placement.y,
             prompt: input.prompt,
-            artStyle: "geometric mandala",
-            colorPalette: "vibrant",
+            artStyle: "watercolor pastel",
+            colorPalette: "soft pastels",
             creatorName: input.creatorName || "Anonymous",
             userId: ctx.user?.id,
           });

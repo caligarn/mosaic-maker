@@ -41,3 +41,9 @@
 
 ## Bug Fixes
 - [x] Fix fal.ai API 405 error by correcting endpoint and request format
+
+## Style & Layout Updates
+- [x] Change image generation to smaller size (512x512 square)
+- [x] Update style constraints to watercolor with pastel colors only
+- [x] Improve grid layout to display images in proper grid format
+- [x] Update UI descriptions to reflect watercolor pastel style

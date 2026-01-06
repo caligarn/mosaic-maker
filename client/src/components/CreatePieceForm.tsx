@@ -52,8 +52,8 @@ export function CreatePieceForm({ onSuccess }: CreatePieceFormProps) {
           Create Your Piece
         </CardTitle>
         <CardDescription>
-          Describe what you want to create. The AI will generate an image with vibrant colors and
-          geometric patterns that match the mosaic style.
+          Describe what you want to create. The AI will generate a watercolor painting with soft
+          pastel colors that blend beautifully into the mosaic.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -69,7 +69,7 @@ export function CreatePieceForm({ onSuccess }: CreatePieceFormProps) {
               className="w-full"
             />
             <p className="text-xs text-muted-foreground">
-              Your prompt will be enhanced with style constraints to match the mosaic aesthetic
+              Your prompt will be painted in watercolor style with soft pastel colors
             </p>
           </div>
 
