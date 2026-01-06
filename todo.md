@@ -65,3 +65,8 @@
 - [x] Update placement algorithm to match river edges
 - [x] Add database fields for river edge information
 - [x] Clear existing images to restart with river system
+
+## UI Improvements
+- [x] Add "Clear All" button in footer to reset mosaic
+- [x] Create tRPC procedure to clear all mosaic pieces
+- [x] Verify first image is always placed at center (0,0)

@@ -2,14 +2,35 @@ import { trpc } from "@/lib/trpc";
 import { MosaicGrid } from "@/components/MosaicGrid";
 import { CreatePieceForm } from "@/components/CreatePieceForm";
 import { Button } from "@/components/ui/button";
-import { RefreshCw, Palette } from "lucide-react";
+import { RefreshCw, Palette, Trash2 } from "lucide-react";
 import { useState } from "react";
+import { toast } from "sonner";
 
 export default function Home() {
   const [showForm, setShowForm] = useState(false);
   const { data: pieces = [], isLoading, refetch } = trpc.mosaic.getAllPieces.useQuery(undefined, {
     refetchInterval: 10000, // Auto-refresh every 10 seconds for real-time collaboration
   });
+
+  const clearAllMutation = trpc.mosaic.clearAll.useMutation({
+    onSuccess: () => {
+      toast.success("All pieces cleared! Start fresh.");
+      refetch();
+    },
+    onError: (error) => {
+      toast.error(`Failed to clear: ${error.message}`);
+    },
+  });
+
+  const handleClearAll = () => {
+    if (pieces.length === 0) {
+      toast.info("No pieces to clear");
+      return;
+    }
+    if (window.confirm(`Are you sure you want to clear all ${pieces.length} pieces? This cannot be undone.`)) {
+      clearAllMutation.mutate();
+    }
+  };
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
@@ -117,9 +138,21 @@ export default function Home() {
       {/* Footer */}
       <footer className="border-t border-border py-4 bg-card/30">
         <div className="container">
-          <p className="text-center text-sm text-muted-foreground">
-            Create together • Share the link • Watch the mosaic grow
-          </p>
+          <div className="flex items-center justify-between">
+            <p className="text-sm text-muted-foreground">
+              Create together • Share the link • Watch the mosaic grow
+            </p>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleClearAll}
+              disabled={clearAllMutation.isPending || pieces.length === 0}
+              className="text-destructive hover:text-destructive"
+            >
+              <Trash2 className="w-4 h-4 mr-2" />
+              Clear All
+            </Button>
+          </div>
         </div>
       </footer>
     </div>

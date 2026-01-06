@@ -4,6 +4,7 @@ import { systemRouter } from "./_core/systemRouter";
 import { publicProcedure, router } from "./_core/trpc";
 import { z } from "zod";
 import { getAllMosaicPieces, insertMosaicPiece } from "./db";
+import { mosaicPieces } from "../drizzle/schema";
 import { generateImageWithFalAI } from "./falai";
 import { detectRiverEdges, findBestPlacement, ExistingTile } from "./visionPlacement";
 import { storagePut } from "./storage";
@@ -26,6 +27,19 @@ export const appRouter = router({
   }),
 
   mosaic: router({
+    /**
+     * Clear all mosaic pieces (admin function)
+     */
+    clearAll: publicProcedure.mutation(async () => {
+      const { getDb } = await import("./db");
+      const db = await getDb();
+      if (!db) {
+        throw new Error("Database not available");
+      }
+      await db.delete(mosaicPieces);
+      return { success: true, message: "All mosaic pieces cleared" };
+    }),
+
     /**
      * Get all mosaic pieces for display
      */
