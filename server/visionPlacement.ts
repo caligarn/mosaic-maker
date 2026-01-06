@@ -1,8 +1,5 @@
-import axios from "axios";
-import { MosaicPiece } from "../drizzle/schema";
-
-const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
-const OPENAI_BASE_URL = "https://api.openai.com/v1";
+import { invokeLLM } from "./_core/llm";
+import { RiverEdges, EdgePosition, getOppositeEdge, canTilesConnect } from "./riverPatterns";
 
 export interface PlacementPosition {
   x: number;
@@ -10,147 +7,183 @@ export interface PlacementPosition {
   reasoning: string;
 }
 
+export interface DetectedRiverEdges {
+  top: boolean;
+  right: boolean;
+  bottom: boolean;
+  left: boolean;
+}
+
 /**
- * Analyze an image and determine optimal placement in the mosaic
- * Uses OpenAI vision model to analyze edge colors and patterns
+ * Use OpenAI vision to detect which edges of the image have river exit/entry points
  */
-export async function determineOptimalPlacement(
-  imageUrl: string,
-  existingPieces: MosaicPiece[]
-): Promise<PlacementPosition> {
-  if (!OPENAI_API_KEY) {
-    throw new Error("OPENAI_API_KEY is not configured");
+export async function detectRiverEdges(imageUrl: string): Promise<DetectedRiverEdges> {
+  if (!process.env.OPENAI_API_KEY) {
+    console.warn("[Vision] OPENAI_API_KEY not configured, using fallback detection");
+    // Fallback: assume all edges have rivers (will be corrected by actual generation)
+    return { top: true, right: true, bottom: true, left: true };
   }
 
-  // If no existing pieces, place at origin
-  if (existingPieces.length === 0) {
+  try {
+    const response = await invokeLLM({
+      messages: [
+        {
+          role: "system",
+          content:
+            "You are analyzing watercolor tile images for a Carcassonne-style game. Identify which edges of the image have a river flowing through them. A river is visible as a blue/water-colored path that reaches the edge of the image. Respond ONLY with a JSON object.",
+        },
+        {
+          role: "user",
+          content: [
+            {
+              type: "text",
+              text: "Analyze this watercolor tile image and tell me which edges (top, right, bottom, left) have a river flowing through them. The river should be clearly visible reaching the edge. Respond with a JSON object with boolean values for each edge: {\"top\": true/false, \"right\": true/false, \"bottom\": true/false, \"left\": true/false}",
+            },
+            {
+              type: "image_url",
+              image_url: {
+                url: imageUrl,
+                detail: "high",
+              },
+            },
+          ],
+        },
+      ],
+      response_format: {
+        type: "json_schema",
+        json_schema: {
+          name: "river_edges",
+          strict: true,
+          schema: {
+            type: "object",
+            properties: {
+              top: { type: "boolean", description: "River exits from top edge" },
+              right: { type: "boolean", description: "River exits from right edge" },
+              bottom: { type: "boolean", description: "River exits from bottom edge" },
+              left: { type: "boolean", description: "River exits from left edge" },
+            },
+            required: ["top", "right", "bottom", "left"],
+            additionalProperties: false,
+          },
+        },
+      },
+    });
+
+    const message = response.choices[0]?.message;
+    if (!message || !message.content) {
+      throw new Error("No response from vision model");
+    }
+
+    // Content is a string when using response_format
+    const contentStr = typeof message.content === 'string' ? message.content : JSON.stringify(message.content);
+    const detected = JSON.parse(contentStr) as DetectedRiverEdges;
+    console.log("[Vision] Detected river edges:", detected);
+    return detected;
+  } catch (error) {
+    console.error("[Vision] Error detecting river edges:", error);
+    // Fallback to all edges having rivers
+    return { top: true, right: true, bottom: true, left: true };
+  }
+}
+
+export interface ExistingTile {
+  x: number;
+  y: number;
+  riverTop: number;
+  riverRight: number;
+  riverBottom: number;
+  riverLeft: number;
+}
+
+/**
+ * Find the best placement position for a new tile based on river edge matching
+ */
+export async function findBestPlacement(
+  newTileRivers: RiverEdges,
+  existingTiles: ExistingTile[]
+): Promise<PlacementPosition> {
+  // If no existing tiles, place at origin
+  if (existingTiles.length === 0) {
     return {
       x: 0,
       y: 0,
-      reasoning: "First piece in the mosaic, placed at origin",
+      reasoning: "First tile placed at origin (0, 0)",
     };
   }
 
-  // Build a map of occupied positions
-  const occupiedPositions = new Set(
-    existingPieces.map((p) => `${p.positionX},${p.positionY}`)
-  );
+  // Find all empty positions adjacent to existing tiles
+  const occupiedPositions = new Set(existingTiles.map(t => `${t.x},${t.y}`));
+  const candidatePositions: Array<{
+    x: number;
+    y: number;
+    adjacentTile: ExistingTile;
+    connectingEdge: EdgePosition;
+    matches: boolean;
+  }> = [];
 
-  // Find all available edge positions (adjacent to existing pieces)
-  const availablePositions: Array<{ x: number; y: number }> = [];
-  const directions = [
-    { dx: 0, dy: 1 },  // top
-    { dx: 1, dy: 0 },  // right
-    { dx: 0, dy: -1 }, // bottom
-    { dx: -1, dy: 0 }, // left
-  ];
+  for (const tile of existingTiles) {
+    // Check all four adjacent positions
+    const adjacentChecks: Array<{ x: number; y: number; edge: EdgePosition; oppositeEdge: EdgePosition }> = [
+      { x: tile.x, y: tile.y - 1, edge: "top", oppositeEdge: "bottom" }, // Above
+      { x: tile.x + 1, y: tile.y, edge: "right", oppositeEdge: "left" }, // Right
+      { x: tile.x, y: tile.y + 1, edge: "bottom", oppositeEdge: "top" }, // Below
+      { x: tile.x - 1, y: tile.y, edge: "left", oppositeEdge: "right" }, // Left
+    ];
 
-  existingPieces.forEach((piece) => {
-    directions.forEach(({ dx, dy }) => {
-      const newX = piece.positionX + dx;
-      const newY = piece.positionY + dy;
-      const posKey = `${newX},${newY}`;
-      
+    for (const check of adjacentChecks) {
+      const posKey = `${check.x},${check.y}`;
       if (!occupiedPositions.has(posKey)) {
-        availablePositions.push({ x: newX, y: newY });
+        // This position is empty - check if rivers match
+        const existingTileRivers: RiverEdges = {
+          top: tile.riverTop === 1,
+          right: tile.riverRight === 1,
+          bottom: tile.riverBottom === 1,
+          left: tile.riverLeft === 1,
+        };
+
+        const existingEdgeHasRiver = existingTileRivers[check.edge];
+        const newEdgeHasRiver = newTileRivers[check.oppositeEdge];
+        const matches = existingEdgeHasRiver === newEdgeHasRiver;
+
+        candidatePositions.push({
+          x: check.x,
+          y: check.y,
+          adjacentTile: tile,
+          connectingEdge: check.edge,
+          matches,
+        });
       }
-    });
-  });
-
-  // Remove duplicates
-  const uniquePositions = Array.from(
-    new Map(availablePositions.map((p) => [`${p.x},${p.y}`, p])).values()
-  );
-
-  // For simplicity, if we have many available positions, sample a few neighbors
-  // to analyze with vision API (to avoid too many API calls)
-  const positionsToAnalyze = uniquePositions.slice(0, Math.min(8, uniquePositions.length));
-
-  // Get neighboring pieces for each candidate position
-  const candidatesWithNeighbors = positionsToAnalyze.map((pos) => {
-    const neighbors = existingPieces.filter((piece) => {
-      const dx = Math.abs(piece.positionX - pos.x);
-      const dy = Math.abs(piece.positionY - pos.y);
-      return (dx === 1 && dy === 0) || (dx === 0 && dy === 1);
-    });
-    return { position: pos, neighbors };
-  });
-
-  // Use vision API to analyze the new image and find best match
-  try {
-    const analysisPrompt = `You are analyzing an image that will be placed in a collaborative mosaic. 
-    
-The image URL is provided. Your task is to determine which position would create the best visual cohesion based on edge colors and patterns.
-
-Available positions and their neighboring pieces:
-${candidatesWithNeighbors
-  .map(
-    (c, idx) =>
-      `Position ${idx + 1}: (${c.position.x}, ${c.position.y}) - Neighbors: ${c.neighbors.length > 0 ? c.neighbors.map((n) => n.prompt).join(", ") : "none"}`
-  )
-  .join("\n")}
-
-Analyze the image's edge colors and patterns, then respond with:
-1. The position number (1-${candidatesWithNeighbors.length}) that would create the best visual flow
-2. Brief reasoning (one sentence)
-
-Respond in JSON format: {"position": <number>, "reasoning": "<explanation>"}`;
-
-    const response = await axios.post(
-      `${OPENAI_BASE_URL}/chat/completions`,
-      {
-        model: "gpt-4o-mini",
-        messages: [
-          {
-            role: "user",
-            content: [
-              { type: "text", text: analysisPrompt },
-              { type: "image_url", image_url: { url: imageUrl } },
-            ],
-          },
-        ],
-        max_tokens: 300,
-        response_format: { type: "json_object" },
-      },
-      {
-        headers: {
-          Authorization: `Bearer ${OPENAI_API_KEY}`,
-          "Content-Type": "application/json",
-        },
-      }
-    );
-
-    const content = response.data.choices[0]?.message?.content;
-    if (!content) {
-      throw new Error("No response from OpenAI");
     }
+  }
 
-    const result = JSON.parse(content);
-    const selectedIndex = result.position - 1;
-
-    if (selectedIndex >= 0 && selectedIndex < candidatesWithNeighbors.length) {
-      const selected = candidatesWithNeighbors[selectedIndex];
-      return {
-        x: selected.position.x,
-        y: selected.position.y,
-        reasoning: result.reasoning || "Optimal placement based on edge analysis",
-      };
-    }
-
-    // Fallback to first available position
+  if (candidatePositions.length === 0) {
+    // Should not happen, but fallback to random adjacent position
+    const randomTile = existingTiles[Math.floor(Math.random() * existingTiles.length)];
     return {
-      x: uniquePositions[0].x,
-      y: uniquePositions[0].y,
-      reasoning: "Default placement at first available edge position",
-    };
-  } catch (error) {
-    console.error("[Vision Placement] Error:", error);
-    
-    // Fallback: place at first available position
-    return {
-      x: uniquePositions[0].x,
-      y: uniquePositions[0].y,
-      reasoning: "Automatic placement (vision analysis unavailable)",
+      x: randomTile.x + 1,
+      y: randomTile.y,
+      reasoning: "Fallback: placed adjacent to random existing tile",
     };
   }
+
+  // Prioritize positions where rivers match
+  const matchingPositions = candidatePositions.filter(p => p.matches);
+
+  if (matchingPositions.length > 0) {
+    // Pick a random matching position
+    const chosen = matchingPositions[Math.floor(Math.random() * matchingPositions.length)];
+    return {
+      x: chosen.x,
+      y: chosen.y,
+      reasoning: `Placed at (${chosen.x}, ${chosen.y}) - river edges match with adjacent tile at (${chosen.adjacentTile.x}, ${chosen.adjacentTile.y})`,
+    };
+  }
+
+  // If no perfect matches, pick the first available position
+  const chosen = candidatePositions[0];
+  return {
+    x: chosen.x,
+    y: chosen.y,
+    reasoning: `Placed at (${chosen.x}, ${chosen.y}) - best available position adjacent to tile at (${chosen.adjacentTile.x}, ${chosen.adjacentTile.y})`,
+  };
 }

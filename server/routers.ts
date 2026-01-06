@@ -5,10 +5,11 @@ import { publicProcedure, router } from "./_core/trpc";
 import { z } from "zod";
 import { getAllMosaicPieces, insertMosaicPiece } from "./db";
 import { generateImageWithFalAI } from "./falai";
-import { determineOptimalPlacement } from "./visionPlacement";
+import { detectRiverEdges, findBestPlacement, ExistingTile } from "./visionPlacement";
 import { storagePut } from "./storage";
 import axios from "axios";
 import { nanoid } from "nanoid";
+import { getRandomRiverPattern, RiverEdges } from "./riverPatterns";
 
 export const appRouter = router({
     // if you need to use socket.io, read and register route in server/_core/index.ts, all api should start with '/api/' so that the gateway can route correctly
@@ -33,7 +34,7 @@ export const appRouter = router({
     }),
 
     /**
-     * Generate a new image and add it to the mosaic
+     * Generate a new image with river and add it to the mosaic
      * This handles the complete workflow: generation → vision analysis → placement → storage
      */
     createPiece: publicProcedure
@@ -45,9 +46,14 @@ export const appRouter = router({
       )
       .mutation(async ({ input, ctx }) => {
         try {
-          // Step 1: Generate image with fal.ai
+          // Step 1: Select a random river pattern for this tile
+          const riverPattern = getRandomRiverPattern();
+          console.log("[Mosaic] Selected river pattern:", riverPattern.id);
+
+          // Step 2: Generate image with fal.ai including river
           const generationResult = await generateImageWithFalAI({
             prompt: input.prompt,
+            riverPattern,
             imageSize: "square",
             numInferenceSteps: 4,
           });
@@ -58,13 +64,13 @@ export const appRouter = router({
 
           const generatedImage = generationResult.images[0];
 
-          // Step 2: Download the image from fal.ai
+          // Step 3: Download the image from fal.ai
           const imageResponse = await axios.get(generatedImage.url, {
             responseType: "arraybuffer",
           });
           const imageBuffer = Buffer.from(imageResponse.data);
 
-          // Step 3: Upload to S3
+          // Step 4: Upload to S3
           const fileKey = `mosaic-pieces/${nanoid()}.png`;
           const { url: s3Url } = await storagePut(
             fileKey,
@@ -72,13 +78,32 @@ export const appRouter = router({
             generatedImage.content_type || "image/png"
           );
 
-          // Step 4: Get existing pieces for placement analysis
+          // Step 5: Use vision AI to detect actual river edges in generated image
+          const detectedRivers = await detectRiverEdges(s3Url);
+          console.log("[Mosaic] Detected river edges:", detectedRivers);
+
+          // Step 6: Get existing pieces for placement analysis
           const existingPieces = await getAllMosaicPieces();
+          const existingTiles: ExistingTile[] = existingPieces.map(p => ({
+            x: p.positionX,
+            y: p.positionY,
+            riverTop: p.riverTop,
+            riverRight: p.riverRight,
+            riverBottom: p.riverBottom,
+            riverLeft: p.riverLeft,
+          }));
 
-          // Step 5: Determine optimal placement using vision AI
-          const placement = await determineOptimalPlacement(s3Url, existingPieces);
+          // Step 7: Find best placement based on river edge matching
+          const riverEdges: RiverEdges = {
+            top: detectedRivers.top,
+            right: detectedRivers.right,
+            bottom: detectedRivers.bottom,
+            left: detectedRivers.left,
+          };
+          const placement = await findBestPlacement(riverEdges, existingTiles);
+          console.log("[Mosaic] Placement decision:", placement);
 
-          // Step 6: Save to database
+          // Step 8: Save to database with river edge information
           await insertMosaicPiece({
             imageUrl: s3Url,
             imageKey: fileKey,
@@ -89,6 +114,11 @@ export const appRouter = router({
             colorPalette: "soft pastels",
             creatorName: input.creatorName || "Anonymous",
             userId: ctx.user?.id,
+            riverPatternId: riverPattern.id,
+            riverTop: detectedRivers.top ? 1 : 0,
+            riverRight: detectedRivers.right ? 1 : 0,
+            riverBottom: detectedRivers.bottom ? 1 : 0,
+            riverLeft: detectedRivers.left ? 1 : 0,
           });
 
           return {
@@ -96,6 +126,7 @@ export const appRouter = router({
             imageUrl: s3Url,
             position: { x: placement.x, y: placement.y },
             reasoning: placement.reasoning,
+            riverPattern: riverPattern.name,
           };
         } catch (error) {
           console.error("[Mosaic Creation] Error:", error);

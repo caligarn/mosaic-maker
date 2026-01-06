@@ -15,6 +15,13 @@
       "when": 1767737367382,
       "tag": "0001_cuddly_tombstone",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1767739165349,
+      "tag": "0002_fine_maverick",
+      "breakpoints": true
     }
   ]
 }

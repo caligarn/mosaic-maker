@@ -48,6 +48,16 @@ export const mosaicPieces = mysqlTable("mosaic_pieces", {
   creatorName: varchar("creatorName", { length: 255 }),
   /** User ID if authenticated (optional) */
   userId: int("userId"),
+  /** River pattern ID used for this tile */
+  riverPatternId: varchar("riverPatternId", { length: 64 }),
+  /** Whether river exits from top edge */
+  riverTop: int("riverTop").default(0).notNull(),
+  /** Whether river exits from right edge */
+  riverRight: int("riverRight").default(0).notNull(),
+  /** Whether river exits from bottom edge */
+  riverBottom: int("riverBottom").default(0).notNull(),
+  /** Whether river exits from left edge */
+  riverLeft: int("riverLeft").default(0).notNull(),
   /** Timestamp when piece was created */
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });

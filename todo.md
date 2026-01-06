@@ -56,3 +56,12 @@
 
 ## Image Generation Refinement
 - [x] Add border constraint to image generation prompt
+
+## Carcassonne-Style River System
+- [x] Define river path patterns (left-right, top-bottom, curves, splits, etc.)
+- [x] Update image generation to include random river in background
+- [x] Store river edge data (which edges have river entry/exit points)
+- [x] Enhance vision model to detect river positions on edges
+- [x] Update placement algorithm to match river edges
+- [x] Add database fields for river edge information
+- [x] Clear existing images to restart with river system

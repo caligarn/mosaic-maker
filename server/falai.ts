@@ -1,4 +1,5 @@
 import { fal } from "@fal-ai/client";
+import { RiverPattern } from "./riverPatterns";
 
 // Configure fal.ai client with API key
 if (process.env.FAL_AI_API_KEY) {
@@ -9,6 +10,7 @@ if (process.env.FAL_AI_API_KEY) {
 
 export interface GenerateImageOptions {
   prompt: string;
+  riverPattern: RiverPattern;
   imageSize?: "square_hd" | "square" | "portrait_4_3" | "portrait_16_9" | "landscape_4_3" | "landscape_16_9";
   numInferenceSteps?: number;
   seed?: number;
@@ -41,9 +43,9 @@ export async function generateImageWithFalAI(options: GenerateImageOptions): Pro
     throw new Error("FAL_AI_API_KEY is not configured");
   }
 
-  // Apply style constraints to the prompt for visual cohesion
+  // Apply style constraints and river pattern to the prompt
   const styleConstraints = "detailed watercolor painting style, soft pastel colors only (light pink, lavender, mint green, peach, baby blue), gentle brushstrokes, dreamy aesthetic, with a decorative border frame around the edges";
-  const enhancedPrompt = `${options.prompt}, ${styleConstraints}`;
+  const enhancedPrompt = `${options.prompt}, ${styleConstraints}, ${options.riverPattern.promptAddition}`;
 
   try {
     const result = await fal.subscribe("fal-ai/flux/schnell", {
