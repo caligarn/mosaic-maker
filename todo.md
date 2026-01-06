@@ -91,3 +91,10 @@
 - [x] Implement responsive tile size calculation based on grid dimensions
 - [x] Scale tiles down as mosaic grows to keep entire grid visible
 - [x] Set minimum and maximum tile sizes for readability (40px min, 250px max)
+
+## Zoom Controls
+- [x] Add zoom state management (zoom level)
+- [x] Implement zoom in/out buttons with icons
+- [x] Add mouse wheel zoom support (Ctrl/Cmd + Scroll)
+- [x] Apply zoom to tile size calculation
+- [x] Add zoom level indicator (percentage display)

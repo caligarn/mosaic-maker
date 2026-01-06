@@ -1,7 +1,9 @@
 import { MosaicPiece } from "../../../drizzle/schema";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { Card } from "./ui/card";
+import { Button } from "./ui/button";
 import { motion } from "framer-motion";
+import { ZoomIn, ZoomOut, Maximize2 } from "lucide-react";
 
 interface MosaicGridProps {
   pieces: MosaicPiece[];
@@ -9,6 +11,7 @@ interface MosaicGridProps {
 
 export function MosaicGrid({ pieces }: MosaicGridProps) {
   const [selectedPiece, setSelectedPiece] = useState<MosaicPiece | null>(null);
+  const [zoomLevel, setZoomLevel] = useState(1); // 1 = fit to screen, can go up to 4x
   
   // Calculate grid bounds from actual database positions
   const gridLayout = useMemo(() => {
@@ -49,7 +52,7 @@ export function MosaicGrid({ pieces }: MosaicGridProps) {
     );
   }
 
-  // Calculate dynamic tile size based on grid dimensions and viewport
+  // Calculate dynamic tile size based on grid dimensions, viewport, and zoom level
   const tileSize = useMemo(() => {
     const viewportWidth = typeof window !== 'undefined' ? window.innerWidth : 1200;
     const viewportHeight = typeof window !== 'undefined' ? window.innerHeight : 800;
@@ -63,14 +66,72 @@ export function MosaicGrid({ pieces }: MosaicGridProps) {
     const tileSizeByHeight = availableHeight / gridLayout.gridHeight;
     
     // Use the smaller dimension to ensure entire grid fits
-    const calculatedSize = Math.min(tileSizeByWidth, tileSizeByHeight);
+    const baseTileSize = Math.min(tileSizeByWidth, tileSizeByHeight);
     
-    // Clamp between min (40px) and max (250px) for readability
-    return Math.max(40, Math.min(250, calculatedSize));
-  }, [gridLayout.gridWidth, gridLayout.gridHeight]);
+    // Apply zoom level
+    const zoomedSize = baseTileSize * zoomLevel;
+    
+    // Clamp between min (40px) and max (500px) for readability
+    return Math.max(40, Math.min(500, zoomedSize));
+  }, [gridLayout.gridWidth, gridLayout.gridHeight, zoomLevel]);
+
+  // Handle mouse wheel zoom
+  useEffect(() => {
+    const handleWheel = (e: WheelEvent) => {
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault();
+        const delta = e.deltaY > 0 ? -0.1 : 0.1;
+        setZoomLevel(prev => Math.max(0.5, Math.min(4, prev + delta)));
+      }
+    };
+
+    window.addEventListener('wheel', handleWheel, { passive: false });
+    return () => window.removeEventListener('wheel', handleWheel);
+  }, []);
+
+  const handleZoomIn = () => setZoomLevel(prev => Math.min(4, prev + 0.25));
+  const handleZoomOut = () => setZoomLevel(prev => Math.max(0.5, prev - 0.25));
+  const handleResetZoom = () => setZoomLevel(1);
 
   return (
-    <div className="w-full h-full overflow-auto p-8">
+    <div className="w-full h-full relative">
+      {/* Zoom Controls */}
+      <div className="absolute top-4 right-4 z-10 flex flex-col gap-2">
+        <Button
+          size="icon"
+          variant="secondary"
+          onClick={handleZoomIn}
+          disabled={zoomLevel >= 4}
+          title="Zoom In (Ctrl + Scroll)"
+          className="shadow-lg"
+        >
+          <ZoomIn className="w-4 h-4" />
+        </Button>
+        <Button
+          size="icon"
+          variant="secondary"
+          onClick={handleZoomOut}
+          disabled={zoomLevel <= 0.5}
+          title="Zoom Out (Ctrl + Scroll)"
+          className="shadow-lg"
+        >
+          <ZoomOut className="w-4 h-4" />
+        </Button>
+        <Button
+          size="icon"
+          variant="secondary"
+          onClick={handleResetZoom}
+          title="Reset Zoom (Fit to Screen)"
+          className="shadow-lg"
+        >
+          <Maximize2 className="w-4 h-4" />
+        </Button>
+        <div className="text-xs text-center bg-secondary/80 rounded px-2 py-1 font-medium">
+          {Math.round(zoomLevel * 100)}%
+        </div>
+      </div>
+
+      <div className="w-full h-full overflow-auto p-8">
       <div className="flex items-center justify-center min-h-full">
         {/* Grid container with exact dimensions, no gaps */}
         <div 
@@ -117,8 +178,9 @@ export function MosaicGrid({ pieces }: MosaicGridProps) {
                 )}
               </motion.div>
             );
-          })}
+           })}
         </div>
+      </div>
       </div>
 
       {/* Detail Modal */}
