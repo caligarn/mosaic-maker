@@ -73,3 +73,7 @@
 
 ## Style Adjustments
 - [x] Remove border frame constraint from image generation prompt
+
+## River System Refinement
+- [x] Update river pattern prompts to place river in far background
+- [x] Clarify river doesn't need to integrate with foreground subject
