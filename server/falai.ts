@@ -44,7 +44,7 @@ export async function generateImageWithFalAI(options: GenerateImageOptions): Pro
   }
 
   // Apply style constraints and river pattern to the prompt
-  const styleConstraints = "detailed watercolor painting style, soft pastel colors only (light pink, lavender, mint green, peach, baby blue), gentle brushstrokes, dreamy aesthetic, with a decorative border frame around the edges";
+  const styleConstraints = "detailed watercolor painting style, soft pastel colors only (light pink, lavender, mint green, peach, baby blue), gentle brushstrokes, dreamy aesthetic";
   const enhancedPrompt = `${options.prompt}, ${styleConstraints}, ${options.riverPattern.promptAddition}`;
 
   try {

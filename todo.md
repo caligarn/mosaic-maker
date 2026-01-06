@@ -70,3 +70,6 @@
 - [x] Add "Clear All" button in footer to reset mosaic
 - [x] Create tRPC procedure to clear all mosaic pieces
 - [x] Verify first image is always placed at center (0,0)
+
+## Style Adjustments
+- [x] Remove border frame constraint from image generation prompt
