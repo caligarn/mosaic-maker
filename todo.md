@@ -77,3 +77,8 @@
 ## River System Refinement
 - [x] Update river pattern prompts to place river in far background
 - [x] Clarify river doesn't need to integrate with foreground subject
+
+## Art Style & RNG Updates
+- [x] Verify RNG mechanism for random river pattern selection (already implemented)
+- [x] Update art style to abstract psychedelic with pastel colors
+- [x] Add psychedelic background elements to complement river

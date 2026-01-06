@@ -52,8 +52,8 @@ export function CreatePieceForm({ onSuccess }: CreatePieceFormProps) {
           Create Your Piece
         </CardTitle>
         <CardDescription>
-          Describe what you want to create. The AI will generate a watercolor painting with soft
-          pastel colors that blend beautifully into the mosaic.
+          Describe what you want to create. The AI will generate an abstract psychedelic artwork with soft
+          pastel colors and dreamy swirling patterns.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -69,7 +69,7 @@ export function CreatePieceForm({ onSuccess }: CreatePieceFormProps) {
               className="w-full"
             />
             <p className="text-xs text-muted-foreground">
-              Your prompt will be painted in watercolor style with soft pastel colors
+              Your prompt will be rendered in abstract psychedelic style with soft pastel colors
             </p>
           </div>
 

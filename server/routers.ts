@@ -124,7 +124,7 @@ export const appRouter = router({
             positionX: placement.x,
             positionY: placement.y,
             prompt: input.prompt,
-            artStyle: "watercolor pastel",
+            artStyle: "abstract psychedelic pastel",
             colorPalette: "soft pastels",
             creatorName: input.creatorName || "Anonymous",
             userId: ctx.user?.id,

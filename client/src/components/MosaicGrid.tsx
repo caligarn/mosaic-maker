@@ -94,7 +94,7 @@ export function MosaicGrid({ pieces }: MosaicGridProps) {
           <div className="text-6xl">🎨</div>
           <h3 className="text-xl font-semibold text-foreground">No pieces yet</h3>
           <p className="text-muted-foreground max-w-md">
-            Be the first to create a piece for this collaborative mosaic! Your watercolor will be
+            Be the first to create a piece for this collaborative mosaic! Your psychedelic artwork will be
             placed in the center, and the mosaic will grow outward from there.
           </p>
         </div>
