@@ -25,4 +25,32 @@ export const users = mysqlTable("users", {
 export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
 
-// TODO: Add your tables here
+/**
+ * Mosaic pieces table - stores individual images that make up the collaborative mosaic
+ */
+export const mosaicPieces = mysqlTable("mosaic_pieces", {
+  id: int("id").autoincrement().primaryKey(),
+  /** S3 URL for the generated image */
+  imageUrl: text("imageUrl").notNull(),
+  /** S3 key for the image file */
+  imageKey: varchar("imageKey", { length: 512 }).notNull(),
+  /** Grid position X coordinate */
+  positionX: int("positionX").notNull(),
+  /** Grid position Y coordinate */
+  positionY: int("positionY").notNull(),
+  /** User prompt that generated this image */
+  prompt: text("prompt").notNull(),
+  /** Art style used for generation */
+  artStyle: varchar("artStyle", { length: 255 }),
+  /** Color palette constraint used */
+  colorPalette: text("colorPalette"),
+  /** Creator name (optional, for public access without auth) */
+  creatorName: varchar("creatorName", { length: 255 }),
+  /** User ID if authenticated (optional) */
+  userId: int("userId"),
+  /** Timestamp when piece was created */
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type MosaicPiece = typeof mosaicPieces.$inferSelect;
+export type InsertMosaicPiece = typeof mosaicPieces.$inferInsert;

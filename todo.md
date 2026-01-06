@@ -1,0 +1,40 @@
+# Mosaic Maker TODO
+
+## Database & Backend Infrastructure
+- [x] Design database schema for mosaic pieces (image URL, S3 key, position coordinates, creator info, timestamp, prompt, style metadata)
+- [x] Create database migration and push schema
+- [x] Implement S3 storage helpers for uploading generated images
+- [x] Create tRPC procedures for fetching all mosaic pieces
+- [x] Create tRPC procedure for adding new mosaic piece with metadata
+
+## AI Integration
+- [x] Set up fal.ai API client configuration with Flux Schnell model
+- [x] Implement image generation endpoint with style and color constraints
+- [x] Set up OpenAI API client for vision analysis
+- [x] Implement vision-based edge matching algorithm to determine optimal placement position
+- [x] Create helper function to analyze image edges and find best matching position in existing mosaic
+- [x] Store API keys securely using webdev_request_secrets
+
+## Frontend UI
+- [x] Design responsive split-view layout (creation panel + mosaic viewer)
+- [x] Build image generation form with prompt input and style guidance
+- [x] Implement real-time mosaic grid display component
+- [x] Add loading states for image generation process
+- [x] Implement optimistic UI updates when new pieces are added
+- [x] Add mobile-responsive design with collapsible panels
+- [x] Display mosaic metadata (creator, timestamp, prompt) on hover/tap
+- [x] Add visual feedback for style/color constraints
+
+## Testing & Validation
+- [x] Write vitest tests for mosaic piece creation
+- [x] Write vitest tests for image generation integration
+- [x] Write vitest tests for vision-based placement logic
+- [x] Test complete user flow in browser (generate → place → display)
+- [x] Validate responsive design on mobile devices
+- [x] Test real-time updates and concurrent user contributions
+
+## Deployment & Documentation
+- [ ] Create final checkpoint with all features complete
+- [x] Document API keys setup process
+- [x] Create user guide for mosaic creation workflow
+- [x] Test public access via shareable link
