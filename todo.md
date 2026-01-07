@@ -101,3 +101,8 @@
 
 ## Layout Improvements
 - [x] Center mosaic grid vertically in viewport
+
+## River Direction Precision
+- [x] Rewrite river pattern prompts with explicit edge-to-edge directional constraints
+- [x] Add more specific language about river entry/exit points (e.g., "enters from LEFT edge, exits at BOTTOM edge")
+- [ ] Test that rivers match Carcassonne-style precise connections
